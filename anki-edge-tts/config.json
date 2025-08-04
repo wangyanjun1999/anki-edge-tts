@@ -3,6 +3,7 @@
   "default_rate": "-20%",
   "audio_quality": "标准",
   "preserve_text": true,
+  "overwrite_existing": true,
   "auto_play": false,
   "show_progress": true,
   "max_concurrent": 3,

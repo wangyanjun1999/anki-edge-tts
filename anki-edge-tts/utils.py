@@ -28,6 +28,7 @@ def get_config() -> Dict[str, Any]:
         'default_rate': '-20%',
         'audio_quality': '标准',
         'preserve_text': True,
+        'overwrite_existing': False,
         'auto_play': False,
         'show_progress': True,
         'max_concurrent': 3,
@@ -172,3 +173,28 @@ def validate_text_for_tts(text: str) -> tuple[bool, str]:
         return False, "文本过长（超过1000字符）"
     
     return True, ""
+
+def has_audio_tags(text: str) -> bool:
+    """Check if text contains audio tags"""
+    import re
+    return bool(re.search(r'\[sound:[^\]]+\]', text))
+
+def extract_audio_files(text: str) -> list[str]:
+    """Extract audio filenames from text"""
+    import re
+    matches = re.findall(r'\[sound:([^\]]+)\]', text)
+    return matches
+
+def remove_audio_tags(text: str) -> str:
+    """Remove all audio tags from text"""
+    import re
+    return re.sub(r'\[sound:[^\]]+\]', '', text).strip()
+
+def clean_text_for_tts(text: str) -> str:
+    """Clean text for TTS generation by removing HTML and audio tags"""
+    import re
+    # Remove audio tags
+    text = remove_audio_tags(text)
+    # Remove HTML tags
+    text = re.sub(r'<[^>]+>', '', text)
+    return text.strip()

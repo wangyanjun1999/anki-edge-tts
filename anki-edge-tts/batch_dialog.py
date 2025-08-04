@@ -14,7 +14,7 @@ from anki.cards import Card
 from anki.notes import Note
 
 from .tts_generator import TTSGenerator
-from .utils import get_config, save_config
+from .utils import get_config, save_config, has_audio_tags, extract_audio_files, remove_audio_tags, clean_text_for_tts
 
 class BatchTTSDialog(QDialog):
     """Dialog for batch TTS generation"""
@@ -72,6 +72,7 @@ class BatchTTSDialog(QDialog):
         options_layout.addWidget(self.preserve_text_cb)
         
         self.overwrite_cb = QCheckBox("覆盖已存在的音频")
+        self.overwrite_cb.setChecked(self.config.get('overwrite_existing', False))
         options_layout.addWidget(self.overwrite_cb)
         
         # Progress section
@@ -193,19 +194,41 @@ class BatchTTSDialog(QDialog):
         voice = self.voice_combo.currentData()
         rate = self.rate_combo.currentText()
         
+        # Save user preferences
+        self.config['overwrite_existing'] = self.overwrite_cb.isChecked()
+        self.config['preserve_text'] = self.preserve_text_cb.isChecked()
+        save_config(self.config)
+        
         # Prepare cards data with field values
+        overwrite_existing = self.overwrite_cb.isChecked()
         cards_for_generation = []
+        skipped_cards = 0
+        
         for card_data in self.cards_data:
             text = card_data['fields'].get(field_name, '').strip()
             if text:
-                cards_for_generation.append({
-                    'id': card_data['id'],
-                    'note_id': card_data['note_id'],
-                    field_name: text
-                })
+                # Check if audio already exists
+                if has_audio_tags(text) and not overwrite_existing:
+                    skipped_cards += 1
+                    continue
+                
+                # Clean text for TTS generation
+                clean_text = clean_text_for_tts(text)
+                if clean_text:
+                    cards_for_generation.append({
+                        'id': card_data['id'],
+                        'note_id': card_data['note_id'],
+                        field_name: clean_text
+                    })
+        
+        if skipped_cards > 0:
+            self.log(f"跳过了 {skipped_cards} 张已有音频的卡片")
         
         if not cards_for_generation:
-            showWarning(f"所选字段 '{field_name}' 中没有找到文本内容")
+            if skipped_cards > 0:
+                showWarning(f"所有卡片都已有音频。如需重新生成，请勾选'覆盖已存在的音频'选项")
+            else:
+                showWarning(f"所选字段 '{field_name}' 中没有找到文本内容")
             return
         
         # Update UI for generation
@@ -217,6 +240,8 @@ class BatchTTSDialog(QDialog):
         self.log(f"开始为 {len(cards_for_generation)} 张卡片生成语音")
         self.log(f"使用语音: {self.voice_combo.currentText()}")
         self.log(f"语速: {rate}")
+        self.log(f"覆盖已存在音频: {'是' if overwrite_existing else '否'}")
+        self.log(f"保留原文字: {'是' if self.preserve_text_cb.isChecked() else '否'}")
         
         # Start generation in thread
         self.generation_thread = GenerationThread(
@@ -268,6 +293,7 @@ class BatchTTSDialog(QDialog):
         try:
             field_name = self.field_combo.currentText()
             preserve_text = self.preserve_text_cb.isChecked()
+            overwrite_existing = self.overwrite_cb.isChecked()
             
             for file_info in generated_files:
                 card_id = file_info['card_id']
@@ -278,13 +304,37 @@ class BatchTTSDialog(QDialog):
                 card = mw.col.get_card(card_id)
                 note = card.note()
                 
+                # Get current field content
+                current_text = note[field_name]
+                
+                # Check if audio already exists
+                existing_audio_files = extract_audio_files(current_text)
+                
+                if existing_audio_files and not overwrite_existing:
+                    self.log(f"跳过卡片 {card_id}: 已存在音频且未选择覆盖")
+                    continue
+                
                 # Copy audio file to media folder
                 media_filename = mw.col.media.add_file(file_path)
                 
+                # Remove existing audio if overwriting
+                if existing_audio_files and overwrite_existing:
+                    # Remove old audio files from media folder
+                    for old_file in existing_audio_files:
+                        try:
+                            mw.col.media.trash_files([old_file])
+                            self.log(f"删除旧音频文件: {old_file}")
+                        except Exception as e:
+                            self.log(f"删除旧音频文件失败 {old_file}: {str(e)}")
+                    
+                    # Remove audio tags from text
+                    text_without_audio = remove_audio_tags(current_text)
+                else:
+                    text_without_audio = current_text
+                
                 # Update note field
-                current_text = note[field_name]
-                if preserve_text:
-                    new_content = f"{current_text}[sound:{media_filename}]"
+                if preserve_text and text_without_audio:
+                    new_content = f"{text_without_audio}[sound:{media_filename}]"
                 else:
                     new_content = f"[sound:{media_filename}]"
                 
