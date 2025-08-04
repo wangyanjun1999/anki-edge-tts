@@ -1,0 +1,10 @@
+{
+  "default_voice": "zh-CN-XiaoxiaoNeural",
+  "default_rate": "-20%",
+  "audio_quality": "标准",
+  "preserve_text": true,
+  "auto_play": false,
+  "show_progress": true,
+  "max_concurrent": 3,
+  "timeout": 30
+}

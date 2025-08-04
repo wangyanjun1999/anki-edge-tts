@@ -1,0 +1,14 @@
+{
+    "package": "anki_edge_tts",
+    "name": "Edge TTS",
+    "mod": 1234567890,
+    "author": "Anki Edge TTS Developer",
+    "description": "Batch generate audio using Microsoft Edge TTS for Anki cards",
+    "version": "1.0.0",
+    "ankiVersion": "25.07.5",
+    "homepage": "",
+    "tags": ["tts", "audio", "batch", "edge"],
+    "conflicts": [],
+    "min_point_version": 0,
+    "max_point_version": 0
+}
