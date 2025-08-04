@@ -55,6 +55,14 @@ def setup_menu():
             batch_action.triggered.connect(show_batch_dialog)
             edge_tts_menu.addAction(batch_action)
             
+            edge_tts_menu.addSeparator()
+            
+            delete_action = QAction("批量删除音频", mw)
+            delete_action.triggered.connect(show_batch_delete_dialog)
+            edge_tts_menu.addAction(delete_action)
+            
+            edge_tts_menu.addSeparator()
+            
             config_action = QAction("设置", mw)
             config_action.triggered.connect(show_config_dialog)
             edge_tts_menu.addAction(config_action)
@@ -79,6 +87,14 @@ def add_browser_menu(browser):
             batch_action = QAction("批量生成语音", browser)
             batch_action.triggered.connect(lambda: show_batch_dialog_for_browser(browser))
             menu.addAction(batch_action)
+            
+            menu.addSeparator()
+            
+            delete_action = QAction("批量删除音频", browser)
+            delete_action.triggered.connect(lambda: show_batch_delete_dialog_for_browser(browser))
+            menu.addAction(delete_action)
+            
+            menu.addSeparator()
             
             config_action = QAction("设置", browser)
             config_action.triggered.connect(show_config_dialog)
@@ -105,6 +121,27 @@ def show_batch_dialog_for_browser(browser):
     
     from .batch_dialog import BatchTTSDialog
     dialog = BatchTTSDialog(mw, selected_cards)
+    dialog.exec()
+
+def show_batch_delete_dialog():
+    """Show batch audio delete dialog"""
+    if not mw.col:
+        showWarning("请先打开一个牌组")
+        return
+    
+    from .batch_delete_dialog import BatchDeleteDialog
+    dialog = BatchDeleteDialog(mw)
+    dialog.exec()
+
+def show_batch_delete_dialog_for_browser(browser):
+    """Show batch audio delete dialog for browser selection"""
+    selected_cards = browser.selectedCards()
+    if not selected_cards:
+        showWarning("请先选择要删除音频的卡片")
+        return
+    
+    from .batch_delete_dialog import BatchDeleteDialog
+    dialog = BatchDeleteDialog(mw, selected_cards)
     dialog.exec()
 
 def show_config_dialog():

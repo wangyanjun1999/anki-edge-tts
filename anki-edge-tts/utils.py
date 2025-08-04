@@ -188,7 +188,7 @@ def extract_audio_files(text: str) -> list[str]:
 def remove_audio_tags(text: str) -> str:
     """Remove all audio tags from text"""
     import re
-    return re.sub(r'\[sound:[^\]]+\]', '', text).strip()
+    return re.sub(r'\[sound:[^\]]+\]', '', text)
 
 def clean_text_for_tts(text: str) -> str:
     """Clean text for TTS generation by removing HTML and audio tags"""

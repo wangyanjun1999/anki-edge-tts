@@ -1,0 +1,6 @@
+/anki-edge-tts/logs/
+``
+/anki-edge-tts/deps/
+/.idea/
+/.vscode/
+/anki-edge-tts/__pycache__/
